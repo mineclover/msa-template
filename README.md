@@ -48,8 +48,45 @@ Tested with:
 - [서비스 표준화](#서비스-표준화)
 - [새 서비스 추가](#새-서비스-추가)
 - [테스트 구조](#테스트-구조)
+- [표준화 문서](#표준화-문서)
 - [FAQ](#faq)
 - [라이선스](#-라이선스)
+
+## 표준화 문서
+
+프로젝트의 모든 표준을 문서화하고 있습니다:
+
+- **[SERVICE_STANDARDS.md](./SERVICE_STANDARDS.md)** - 서비스 간 통신 표준
+  - 엔티티 ID 생성 규칙
+  - Request/Response Envelope 패턴
+  - 에러 코드 표준화
+  - Circuit Breaker 패턴
+  - 서비스 레지스트리
+  - W3C Trace Context 구현
+
+- **[NAMING_CONVENTIONS.md](./NAMING_CONVENTIONS.md)** - 명명 규칙
+  - 서비스 디렉토리 및 패키지 명명
+  - 엔티티 ID 프리픽스 규칙
+  - API 엔드포인트 경로 규칙
+  - 데이터베이스 테이블/컬럼 명명
+  - TypeScript 타입/함수/클래스 명명
+  - 환경 변수 명명
+  - Git 커밋 메시지 및 브랜치 규칙
+
+- **[API_CONTRACT_STANDARDS.md](./API_CONTRACT_STANDARDS.md)** - API 계약 표준
+  - API Request/Response Envelope 구조
+  - HTTP 상태 코드 매핑
+  - 에러 코드 목록
+  - Zod 기반 스키마 정의
+  - 페이징, 필터링, 정렬 표준
+  - 타입 안전 API 클라이언트
+
+- **[ARCHITECTURE.md](./ARCHITECTURE.md)** - 아키텍처 상세
+  - 마이크로서비스 구조
+  - 개발 vs 운영 환경
+  - Kubernetes Gateway API 설정
+  - Load Balancing 전략
+  - Health Check 및 Service Registry
 
 ## 아키텍처
 
