@@ -1,26 +1,40 @@
 # 프론트엔드 마이크로서비스 아키텍처 (Frontend Microservices Architecture)
 
-> TypeScript 기반 모노레포 프론트엔드 마이크로서비스 아키텍처 - [`pnpm`](https://pnpm.io), [`turborepo`](https://turborepo.org), [`vitest`](https://vitest.dev), [`Nginx`](https://nginx.org)
+> TypeScript 기반 모노레포 프론트엔드 마이크로서비스 아키텍처
+> - 개발: Concurrent 다중 포트 (8080-808X)
+> - 운영: Kubernetes Gateway API 기반 라우팅
+> - 표준화: 서비스 간 통신 표준 (SERVICE_STANDARDS.md)
 
 Tested with:
 - **Node.js v20.17.0**
-- **pnpm v9.15.0**
-- **vitest v2.1.8**
+- **pnpm v10.22.0**
+- **Astro v5.16.5**
+- **Vite v5.4.21**
+- **React 18.2**
 
 ---------------------------------------------
 
 ## 개요
 
 이 템플릿은 프론트엔드 마이크로서비스 아키텍처를 구현하기 위한 실무형 모노레포입니다.
-각 서비스는 독립적인 포트에서 실행되며, 개발 환경에서는 concurrent 실행, 운영 환경에서는 Nginx reverse proxy를 통한 라우팅으로 통합됩니다.
+각 서비스는 독립적인 포트에서 실행되며, 개발 환경에서는 concurrent 실행, 운영 환경에서는 Kubernetes Gateway API를 통한 라우팅으로 통합됩니다.
 
 ### 핵심 원칙
 
-1. **서비스 독립성**: 각 서비스는 독립적인 포트(808X)에서 실행되고 자체 도메인을 가짐
-2. **개발/운영 환경 분리**: Dev는 concurrent 다중 포트 실행, Prod는 Nginx reverse proxy 통합
-3. **iframe 기반 통합**: 브라우저 환경에서 iframe을 통한 안전한 서비스 통합
-4. **명확한 확장 가이드**: 새로운 서비스 추가를 위한 표준화된 절차와 포트 할당 규칙
-5. **타입 시스템**: Zod를 통한 런타임 타입 검증 및 서비스 간 데이터 검증
+1. **서비스 독립성**: 각 서비스는 독립적인 포트(8080-808X)에서 실행되고 자체 도메인을 가짐
+2. **개발/운영 환경 분리**:
+   - Dev: concurrent 다중 포트 실행
+   - Prod: Kubernetes Gateway API 기반 중앙 라우팅
+3. **표준화된 통신**: SERVICE_STANDARDS.md에 정의된 표준 준수
+   - 요청/응답 Envelope 패턴
+   - 표준 에러 코드 및 HTTP 상태 매핑
+   - W3C Trace Context 기반 분산 추적
+   - Circuit Breaker 패턴으로 복원력 보장
+4. **공유 타입 시스템**: @sample/shared-types 패키지
+   - 엔티티 ID 생성 규칙 (prefix_version_timestamp_uuid)
+   - API 계약 정의 (Zod 기반)
+   - 서비스 레지스트리 및 헬스 체크
+5. **iframe 기반 통합**: 브라우저 환경에서 iframe을 통한 안전한 서비스 통합
 
 ---------------------------------------------
 
@@ -29,8 +43,10 @@ Tested with:
 - [개요](#개요)
 - [아키텍처](#아키텍처)
 - [포함된 도구](#포함된-도구)
-- [템플릿 패키지](#템플릿-패키지)
+- [마이크로서비스 패키지](#마이크로서비스-패키지)
 - [사용 가능한 스크립트](#사용-가능한-스크립트)
+- [서비스 표준화](#서비스-표준화)
+- [새 서비스 추가](#새-서비스-추가)
 - [테스트 구조](#테스트-구조)
 - [FAQ](#faq)
 - [라이선스](#-라이선스)
@@ -49,11 +65,12 @@ Tested with:
 │   └── 상품 및 판매 관리
 └── 모든 서비스가 concurrent로 동시 실행
 
-운영 환경 (Production)
-└── Nginx Reverse Proxy (Port 80)
-    ├── Location /web-main → upstream web-main:8080
-    ├── Location /web-portal → upstream web-portal:8081
-    └── Location /web-integration → upstream web-integration:8082
+운영 환경 (Production - Kubernetes)
+└── Gateway API (Central Load Balancer)
+    ├── HTTPRoute /web-main → web-main Service (Port 8080)
+    ├── HTTPRoute /web-portal → web-portal Service (Port 8081)
+    └── HTTPRoute /web-integration-astro → web-integration Service (Port 8082)
+    └── Circuit Breaker + Health Checks (서비스 레지스트리 기반)
 ```
 
 ### 포트 할당 규칙
@@ -67,11 +84,14 @@ Tested with:
 
 | 항목 | 개발 환경 | 운영 환경 |
 |------|---------|---------|
-| **실행 방식** | pnpm dev:all (concurrent) | Docker Compose / Kubernetes |
-| **포트 구조** | 다중 포트 (8080, 8081, ...) | 단일 포트 (80) + Nginx |
-| **통합 방식** | iframe (direct port) | Nginx location-based routing |
-| **CORS 설정** | 각 포트별 독립 | Nginx proxy header 관리 |
-| **확장성** | pnpm workspace | Container orchestration |
+| **실행 방식** | `pnpm dev` (concurrently) | Kubernetes Deployments |
+| **포트 구조** | 다중 포트 (8080, 8081, 8082) | 단일 진입점 (Gateway API) |
+| **라우팅** | Direct port 접근 | HTTPRoute 기반 path routing |
+| **로드 밸런싱** | N/A | Weight-based, SessionAffinity, IP Hash |
+| **헬스 체크** | Manual testing | 자동화된 liveness/readiness probes |
+| **서비스 통신** | HTTP (localhost) | HTTP (Kubernetes DNS + Circuit Breaker) |
+| **추적** | 콘솔 로그 | W3C Trace Context (분산 추적) |
+| **확장성** | pnpm workspace | Pod auto-scaling + HPA |
 
 ## 포함된 도구
 
@@ -158,30 +178,6 @@ pnpm test
 
 ## 사용 가능한 스크립트
 
-### 개발 환경
-
-- `pnpm dev:all`: 모든 마이크로서비스 동시 실행 (concurrent)
-- `pnpm dev:web-main`: web-main 서비스만 실행
-- `pnpm dev:web-portal`: web-portal 서비스만 실행
-- `pnpm dev:web-integration`: web-integration-astro 서비스만 실행
-
-### 빌드 및 린트
-
-- `pnpm install`: 각 패키지에 필요한 의존성 설치
-- `pnpm build`: TypeScript 패키지를 JavaScript로 트랜스파일
-- `pnpm build:watch`: TypeScript 패키지를 JavaScript로 트랜스파일하고 변경 감지
-- `pnpm lint:ci`: `biome` 가이드라인 준수 여부 확인
-- `pnpm lint`: `biome` 가이드라인 준수 여부 확인 및 자동 수정
-
-### 테스트
-
-- `pnpm test:unit`: 단위 테스트 실행
-- `pnpm test:integration`: 통합 테스트 실행
-- `pnpm test`: 모든 테스트 실행
-- `pnpm test:coverage`: 테스트 커버리지 측정
-
-## 사용 가능한 스크립트
-
 ### 개발 서버 시작
 
 ```bash
@@ -240,6 +236,164 @@ pnpm test:integration # 통합 테스트만
 - 통합 테스트: `__tests__/integration` 폴더
 
 이 구조를 통해 로컬에서는 단위 테스트만 실행하고, CI에서는 외부 서비스(Docker 등)가 필요한 통합 테스트를 실행하는 등의 유연한 테스트 전략을 구사할 수 있습니다.
+
+## 서비스 표준화
+
+### 공유 타입 패키지 (@sample/shared-types)
+
+모든 마이크로서비스는 [`@sample/shared-types`](./packages/shared-types) 패키지를 통해 다음을 공유합니다:
+
+#### 1. 엔티티 ID 생성 규칙
+
+```
+Format: {prefix}_{version}_{timestamp}_{uuid}
+Example: usr_v1_a1b2c3d4_f6e5d4c3
+```
+
+**엔티티 타입**:
+- `usr`: User (사용자)
+- `prd`: Product (상품)
+- `ord`: Order (주문)
+- `req`: Request (요청)
+- `res`: Response (응답)
+
+#### 2. 요청/응답 Envelope 패턴
+
+```typescript
+// 요청
+{
+  version: '1.0',
+  service: 'web-portal',
+  operation: 'getUser',
+  context: {
+    requestId: 'req_v1_...',
+    traceId: '...',
+    userId: 'usr_v1_...'
+  },
+  payload: {...}
+}
+
+// 응답
+{
+  success: true,
+  code: 'SUCCESS',
+  context: {
+    requestId: 'req_v1_...',
+    responseId: 'res_v1_...',
+    processingTime: 125
+  },
+  data: {...}
+}
+```
+
+#### 3. 서비스 간 API 계약
+
+[SERVICE_STANDARDS.md](./SERVICE_STANDARDS.md)에 정의된 API 계약을 따릅니다:
+
+```typescript
+// Zod 기반 런타임 검증
+import { UserServiceContract } from '@sample/shared-types'
+
+const { GetUserSchema, UserResponseSchema } = UserServiceContract
+const userData = UserResponseSchema.parse(response.data)
+```
+
+#### 4. 에러 코드 표준화
+
+표준 에러 코드와 HTTP 상태 코드 매핑:
+- `SUCCESS` (200), `CREATED` (201)
+- `BAD_REQUEST` (400), `UNAUTHORIZED` (401), `FORBIDDEN` (403)
+- `NOT_FOUND` (404), `CONFLICT` (409), `VALIDATION_ERROR` (422)
+- `INTERNAL_ERROR` (500), `SERVICE_UNAVAILABLE` (503), `TIMEOUT` (504)
+
+### 새 서비스 추가
+
+새로운 마이크로서비스를 추가할 때 다음 단계를 따릅니다:
+
+#### 1단계: 서비스 스캐폴드 생성
+
+```bash
+# 포트 규칙: 8080 (main), 8081 (portal), 8082 (astro), 8083+ (new)
+mkdir packages/web-new-service
+cd packages/web-new-service
+
+# React + Vite 기반 서비스
+npm create vite@latest . -- --template react-ts
+
+# 또는 Astro 기반 서비스
+npm create astro@latest . -- --template minimal
+```
+
+#### 2단계: 필수 파일 작성
+
+```
+packages/web-new-service/
+├── package.json                    # 포트 설정 (8083)
+├── tsconfig.json                   # TypeScript 구성
+├── vite.config.ts 또는 astro.config.mjs
+└── src/
+    ├── main.tsx 또는 pages/
+    └── App.tsx
+```
+
+#### 3단계: shared-types 의존성 추가
+
+```json
+{
+  "dependencies": {
+    "@sample/shared-types": "workspace:*"
+  }
+}
+```
+
+#### 4단계: API 엔드포인트 구현
+
+```typescript
+// SERVICE_STANDARDS.md의 ApiRequest/ApiResponse 패턴 사용
+import { ApiResponseBuilder } from '@sample/shared-types'
+
+app.get('/api/v1/users/:userId', (req, res) => {
+  const builder = new ApiResponseBuilder(req.id, Date.now())
+  const user = await getUser(req.params.userId)
+  res.json(builder.success(user))
+})
+```
+
+#### 5단계: 서비스 레지스트리에 등록
+
+```typescript
+// 시작 시 레지스트리에 등록
+import { defaultRegistry } from '@sample/shared-types'
+
+defaultRegistry.register({
+  id: 'web-new-service',
+  name: 'New Service',
+  version: '1.0.0',
+  baseUrl: 'http://localhost:8083',
+  status: 'healthy',
+  healthCheckUrl: '/api/health',
+  endpoints: [
+    {
+      name: 'getUser',
+      method: 'GET',
+      path: '/api/v1/users/:userId',
+      timeout: 5000,
+      retries: 3
+    }
+  ]
+})
+```
+
+#### 6단계: 포트와 스크립트 업데이트
+
+```json
+{
+  "scripts": {
+    "dev:new-service": "pnpm --filter web-new-service dev",
+    "dev": "concurrently ... \"pnpm dev:new-service\""
+  }
+}
+```
 
 ## FAQ
 
@@ -304,39 +458,29 @@ const services = [
 
 ### 3. 운영 환경에서는 어떻게 배포하나요?
 
-Nginx reverse proxy를 사용하여 모든 서비스를 포트 80으로 통합합니다:
+Kubernetes Gateway API를 사용하여 모든 서비스를 중앙에서 라우팅합니다:
 
-```nginx
-upstream web_main {
-  server web-main:8080;
-}
+**개발 환경**:
+- 각 서비스는 독립적인 포트(8080, 8081, 8082)에서 실행
+- `pnpm dev:all`로 모든 서비스를 동시에 실행
+- 브라우저에서 각 포트로 직접 접속
 
-upstream web_portal {
-  server web-portal:8081;
-}
+**운영 환경** (Kubernetes):
+- Kubernetes Gateway API를 사용하여 모든 요청을 단일 진입점으로 라우팅
+- HTTPRoute로 path 기반 라우팅 설정
+- Circuit Breaker, Health Checks, Load Balancing 자동 관리
+- 자세한 내용은 [`ARCHITECTURE.md`](./ARCHITECTURE.md)를 참고하세요.
 
-upstream web_integration {
-  server web-integration-astro:8082;
-}
+**배포 명령어**:
+```bash
+# 개발 환경
+pnpm dev:all
 
-server {
-  listen 80;
-
-  location /web-main/ {
-    proxy_pass http://web_main/;
-  }
-
-  location /web-portal/ {
-    proxy_pass http://web_portal/;
-  }
-
-  location /web-integration/ {
-    proxy_pass http://web_integration/;
-  }
-}
+# 운영 환경 (Kubernetes)
+kubectl apply -f k8s/gateway-api.yaml
+kubectl apply -f k8s/services.yaml
+kubectl apply -f k8s/deployments.yaml
 ```
-
-자세한 내용은 [`ARCHITECTURE.md`](./ARCHITECTURE.md)를 참고하세요.
 
 ### 4. 서비스 간에 데이터를 어떻게 공유하나요?
 
