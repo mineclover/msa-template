@@ -13,6 +13,18 @@
     },
     {
       "path": "packages/web-e2e-template"
+    },
+    {
+      "path": "packages/shared-types"
+    },
+    {
+      "path": "packages/web-main"
+    },
+    {
+      "path": "packages/web-portal"
+    },
+    {
+      "path": "packages/web-integration-astro"
     }
   ]
 }

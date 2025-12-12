@@ -1,5 +1,5 @@
 {
-  "extends": "../../tsconfig.base.node.json",
+  "extends": "../../tsconfig.src.json",
   "compilerOptions": {
     "types": ["vitest/globals", "@playwright/test"]
   },
