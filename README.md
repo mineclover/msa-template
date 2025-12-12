@@ -88,6 +88,22 @@ Tested with:
   - Load Balancing 전략
   - Health Check 및 Service Registry
 
+- **[DATABASE_SCHEMA_STANDARDS.md](./DATABASE_SCHEMA_STANDARDS.md)** - 데이터베이스 설계
+  - 테이블/컬럼 명명 규칙
+  - 데이터 타입 선택 가이드
+  - 관계 설계 및 외래키
+  - 인덱싱 전략
+  - 마이그레이션 관리
+  - 성능 최적화 및 모니터링
+
+- **[TESTING_STANDARDS.md](./TESTING_STANDARDS.md)** - 테스트 표준
+  - Unit, Integration, E2E 테스트
+  - Vitest 및 Playwright 사용
+  - 테스트 커버리지 목표
+  - 테스트 데이터 팩토리
+  - CI/CD 파이프라인
+  - 테스트 베스트 프랙티스
+
 ## 아키텍처
 
 ### 마이크로서비스 구조
