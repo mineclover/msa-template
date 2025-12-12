@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto'
+import { randomUUID } from 'crypto'
 
 /**
  * 엔티티 타입 및 프리픽스 정의
