@@ -1,4 +1,5 @@
 import React from 'react'
+import Navigation from '../components/Navigation'
 
 /**
  * 서비스 목록 페이지
@@ -58,7 +59,9 @@ export function ServicesPage() {
   }
 
   return (
-    <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '40px 20px' }}>
+    <div>
+      <Navigation currentPage="/services" />
+      <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '40px 20px' }}>
       {/* 헤더 */}
       <div style={{ marginBottom: '40px' }}>
         <h1 style={{ margin: '0 0 10px 0', fontSize: '32px', color: '#111827' }}>
@@ -320,6 +323,7 @@ export function ServicesPage() {
           자세한 내용은 <span style={{ fontWeight: 'bold' }}>QUICKSTART_TEMPLATES.md</span>를
           참고하세요.
         </p>
+      </div>
       </div>
     </div>
   )

@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react'
-import type {
-  ServiceInfo,
-  CircuitBreakerStats,
-} from '@sample/shared-types'
-import { defaultRegistry, CircuitBreakerPool } from '@sample/shared-types'
+
+interface CircuitBreakerStats {
+  state: 'closed' | 'open' | 'half-open'
+  failureCount: number
+  successRate: number
+  averageResponseTime: number
+}
 
 interface ServiceMetadata {
   id: string
@@ -45,50 +47,68 @@ export function MetadataVisualization() {
   useEffect(() => {
     const loadMetadata = () => {
       try {
-        // 서비스 레지스트리에서 데이터 조회
-        const allServices = defaultRegistry.getAll()
+        // 하드코딩된 서비스 데이터
+        const mockServices: ServiceMetadata[] = [
+          {
+            id: 'web-main',
+            name: 'Web Main',
+            version: '1.0.0',
+            baseUrl: 'http://localhost:8080',
+            status: 'healthy',
+            port: 8080,
+            framework: 'React',
+            endpoints: 5,
+            circuitBreaker: {
+              state: 'closed',
+              failureCount: 0,
+              successRate: 0.9999,
+              averageResponseTime: 45,
+            },
+          },
+          {
+            id: 'web-portal',
+            name: 'Web Portal',
+            version: '1.0.0',
+            baseUrl: 'http://localhost:8081',
+            status: 'healthy',
+            port: 8081,
+            framework: 'React',
+            endpoints: 8,
+            circuitBreaker: {
+              state: 'closed',
+              failureCount: 0,
+              successRate: 0.9998,
+              averageResponseTime: 52,
+            },
+          },
+          {
+            id: 'web-integration-astro',
+            name: 'Web Integration (Astro)',
+            version: '1.0.0',
+            baseUrl: 'http://localhost:8082',
+            status: 'healthy',
+            port: 8082,
+            framework: 'Astro',
+            endpoints: 12,
+            circuitBreaker: {
+              state: 'closed',
+              failureCount: 0,
+              successRate: 0.9997,
+              averageResponseTime: 38,
+            },
+          },
+        ]
 
-        // Circuit Breaker Pool 초기화
-        const cbPool = new CircuitBreakerPool()
-
-        const serviceMetadata: ServiceMetadata[] = allServices.map((service) => {
-          // 포트 추출
-          const portMatch = service.baseUrl.match(/:(\d+)/)
-          const port = portMatch ? parseInt(portMatch[1]) : 0
-
-          // 프레임워크 추출 (baseUrl에서)
-          let framework = 'Unknown'
-          if (service.baseUrl.includes('8080')) framework = 'React'
-          else if (service.baseUrl.includes('8081')) framework = 'React'
-          else if (service.baseUrl.includes('8082')) framework = 'Astro'
-
-          // Circuit Breaker 상태
-          const cb = cbPool.get(service.id)
-          const cbStats = cb.getStats()
-
-          return {
-            id: service.id,
-            name: service.name,
-            version: service.version,
-            baseUrl: service.baseUrl,
-            status: service.status,
-            port,
-            framework,
-            endpoints: service.endpoints.length,
-            circuitBreaker: cbStats,
-          }
-        })
-
-        setServices(serviceMetadata)
+        setServices(mockServices)
 
         // 시스템 메타데이터 계산
-        const healthyCount = serviceMetadata.filter(
+        const healthyCount = mockServices.filter(
           (s) => s.status === 'healthy'
         ).length
-        const totalEndpoints = serviceMetadata.reduce((sum, s) => sum + s.endpoints, 0)
+        const totalEndpoints = mockServices.reduce((sum, s) => sum + s.endpoints, 0)
 
         setSystemMetadata({
-          totalServices: serviceMetadata.length,
+          totalServices: mockServices.length,
           healthyServices: healthyCount,
           totalEndpoints,
           uptime: Math.floor(performance.now() / 1000), // 초 단위

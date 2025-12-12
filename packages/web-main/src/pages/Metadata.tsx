@@ -1,4 +1,5 @@
 import React from 'react'
+import Navigation from '../components/Navigation'
 import MetadataVisualization from '../components/MetadataVisualization'
 
 /**
@@ -7,7 +8,8 @@ import MetadataVisualization from '../components/MetadataVisualization'
  */
 export function MetadataPage() {
   return (
-    <div style={{ background: '#ffffff' }}>
+    <div style={{ background: '#ffffff', minHeight: '100vh' }}>
+      <Navigation currentPage="/metadata" />
       <MetadataVisualization />
     </div>
   )
