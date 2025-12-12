@@ -1,0 +1,25 @@
+{
+  "name": "@sample/{{serviceName}}",
+  "version": "1.0.0",
+  "description": "{{serviceDescription}}",
+  "type": "module",
+  "scripts": {
+    "dev": "{{devCommand}}",
+    "build": "{{buildCommand}}",
+    "preview": "{{previewCommand}}",
+    "test": "vitest",
+    "test:run": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "lint": "biome check --write .",
+    "lint:ci": "biome ci ."
+  },
+  "dependencies": {
+    "@sample/shared-types": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.3.3",
+    "vitest": "^1.0.4",
+    "@testing-library/react": "^14.1.2",
+    "@testing-library/user-event": "^14.5.1"
+  }
+}

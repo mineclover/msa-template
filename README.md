@@ -52,6 +52,28 @@ Tested with:
 - [FAQ](#faq)
 - [라이선스](#-라이선스)
 
+## 빠른 시작
+
+### 새 서비스 생성 (자동)
+```bash
+# React 서비스 생성
+pnpm generate:service --name=my-service
+
+# Astro 서비스 생성
+pnpm generate:service --name=my-service --framework=astro --port=8083
+```
+
+더 자세한 내용은 [QUICKSTART_TEMPLATES.md](./QUICKSTART_TEMPLATES.md)를 참고하세요.
+
+### 메타데이터 시각화 대시보드
+```bash
+# 모든 서비스 시작
+pnpm dev
+
+# 대시보드 접근
+# http://localhost:8080/metadata
+```
+
 ## 표준화 문서
 
 프로젝트의 모든 표준을 문서화하고 있습니다:
@@ -103,6 +125,32 @@ Tested with:
   - 테스트 데이터 팩토리
   - CI/CD 파이프라인
   - 테스트 베스트 프랙티스
+
+## 템플릿 및 도구
+
+- **[QUICKSTART_TEMPLATES.md](./QUICKSTART_TEMPLATES.md)** - 템플릿 빠른 시작
+  - CLI 도구로 새 서비스 자동 생성
+  - 템플릿 커스터마이징
+  - 메타데이터 시각화 대시보드 사용법
+  - 실제 사용 시나리오
+
+- **[TEMPLATE_GUIDE.md](./TEMPLATE_GUIDE.md)** - 템플릿 상세 가이드
+  - 서비스 템플릿 구조
+  - API 엔드포인트 템플릿
+  - 데이터베이스 스키마 템플릿
+  - Zod 스키마 템플릿
+  - 저장소 패턴 템플릿
+
+- **CLI 명령어**: `pnpm generate:service`
+  - 표준화된 서비스 자동 생성
+  - 파일 및 디렉토리 자동 구성
+  - root package.json 자동 업데이트
+
+- **메타데이터 대시보드**: `http://localhost:8080/metadata`
+  - 시스템 상태 시각화
+  - 서비스 헬스 체크
+  - Circuit Breaker 모니터링
+  - 엔드포인트 통계
 
 ## 아키텍처
 

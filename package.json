@@ -30,7 +30,8 @@
     "prepare": "is-ci || husky",
     "changeset": "changeset",
     "version": "changeset version",
-    "release": "pnpm build && changeset publish"
+    "release": "pnpm build && changeset publish",
+    "generate:service": "tsx scripts/generate-service.ts"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.2",
