@@ -1,6 +1,6 @@
-# pnpm-monorepo-template
+# 프론트엔드 마이크로서비스 아키텍처 (Frontend Microservices Architecture)
 
-> TypeScript 기반 모노레포 템플릿 - [`pnpm`](https://pnpm.io), [`turborepo`](https://turborepo.org), [`vitest`](https://vitest.dev), [`zod`](https://zod.dev)
+> TypeScript 기반 모노레포 프론트엔드 마이크로서비스 아키텍처 - [`pnpm`](https://pnpm.io), [`turborepo`](https://turborepo.org), [`vitest`](https://vitest.dev), [`Nginx`](https://nginx.org)
 
 Tested with:
 - **Node.js v20.17.0**
@@ -11,16 +11,16 @@ Tested with:
 
 ## 개요
 
-이 템플릿은 독립적이고 작은 단위의 라이브러리를 구성하기 위한 모노레포입니다.
-각 패키지는 Git 서브모듈로 관리되어 독립적인 GitHub 저장소를 가질 수 있습니다.
+이 템플릿은 프론트엔드 마이크로서비스 아키텍처를 구현하기 위한 실무형 모노레포입니다.
+각 서비스는 독립적인 포트에서 실행되며, 개발 환경에서는 concurrent 실행, 운영 환경에서는 Nginx reverse proxy를 통한 라우팅으로 통합됩니다.
 
 ### 핵심 원칙
 
-1. **기능의 명확한 정의**: 각 라이브러리는 작고 직관적인 단일 목적을 가집니다
-2. **환경별 구분**: API, CLI, Browser, Cross Platform으로 명확히 분리
-3. **독립적인 컨텍스트 관리**: 각 패키지는 자체 인터페이스와 버전을 Git으로 관리
-4. **타입 시스템 통합**: Zod를 통한 런타임 타입 검증 및 TypeScript 타입 통합
-5. **최소한의 진입점**: 깊이 있는 계층 구조를 지양하고 명확한 진입점 제공
+1. **서비스 독립성**: 각 서비스는 독립적인 포트(808X)에서 실행되고 자체 도메인을 가짐
+2. **개발/운영 환경 분리**: Dev는 concurrent 다중 포트 실행, Prod는 Nginx reverse proxy 통합
+3. **iframe 기반 통합**: 브라우저 환경에서 iframe을 통한 안전한 서비스 통합
+4. **명확한 확장 가이드**: 새로운 서비스 추가를 위한 표준화된 절차와 포트 할당 규칙
+5. **타입 시스템**: Zod를 통한 런타임 타입 검증 및 서비스 간 데이터 검증
 
 ---------------------------------------------
 
@@ -37,25 +37,41 @@ Tested with:
 
 ## 아키텍처
 
-### 계층 구조
+### 마이크로서비스 구조
 
 ```
-1. 환경 레이어 (Environment Layer)
-   - API (Node.js 서버 환경)
-   - CLI (Command Line Interface)
-   - Browser (브라우저 환경)
-   - Cross Platform (범용)
+개발 환경 (Development)
+├── web-main (Port 8080)
+│   └── 메인 대시보드 + iframe 통합 플랫폼
+├── web-portal (Port 8081)
+│   └── 사용자 관리 포탈
+├── web-integration-astro (Port 8082)
+│   └── 상품 및 판매 관리
+└── 모든 서비스가 concurrent로 동시 실행
 
-2. 기능 레이어 (Feature Layer)
-   - 각 환경 위에서 동작하는 구체적인 기능 구현
+운영 환경 (Production)
+└── Nginx Reverse Proxy (Port 80)
+    ├── Location /web-main → upstream web-main:8080
+    ├── Location /web-portal → upstream web-portal:8081
+    └── Location /web-integration → upstream web-integration:8082
 ```
 
-### 패키지 구성 원칙
+### 포트 할당 규칙
 
-- **환경 인식**: 각 패키지는 자신이 동작하는 환경(Node.js, Browser, 또는 둘 다)을 명확히 정의
-- **최소 책임**: 하나의 패키지는 하나의 명확한 책임만 가짐
-- **버전 관리**: Git 서브모듈을 통한 독립적인 버전 관리
-- **공유 의존성**: pnpm workspace를 통한 효율적인 node_modules 공유
+- **8080**: web-main (메인 서비스)
+- **8081**: web-portal (사용자 관리)
+- **8082**: web-integration-astro (상품/판매)
+- **808X**: 새로운 서비스 추가 시 순차적으로 할당
+
+### 개발 vs 운영
+
+| 항목 | 개발 환경 | 운영 환경 |
+|------|---------|---------|
+| **실행 방식** | pnpm dev:all (concurrent) | Docker Compose / Kubernetes |
+| **포트 구조** | 다중 포트 (8080, 8081, ...) | 단일 포트 (80) + Nginx |
+| **통합 방식** | iframe (direct port) | Nginx location-based routing |
+| **CORS 설정** | 각 포트별 독립 | Nginx proxy header 관리 |
+| **확장성** | pnpm workspace | Container orchestration |
 
 ## 포함된 도구
 
@@ -67,26 +83,70 @@ Tested with:
 - `zod` 타입 시스템 (런타임 검증 + TypeScript 타입 추론)
 - `playwright` E2E 및 시각적 회귀 테스트
 
-## 템플릿 패키지
+## 마이크로서비스 패키지
 
-### 1. Web E2E Template ([`packages/web-e2e-template`](packages/web-e2e-template))
+### 1. web-main (Port 8080)
+**목적**: 메인 통합 플랫폼 및 대시보드
 
-**환경**: Browser
-**목적**: 웹 애플리케이션 E2E 및 시각적 회귀 테스트
+**기능**:
+- iframe을 통한 다른 서비스 통합
+- 실시간 서비스 상태 모니터링
+- 분석 데이터 대시보드
+- 서비스 간 데이터 동기화
+
+**시작하기**:
+```bash
+pnpm dev:web-main
+# 또는 http://localhost:8080 에서 확인
+```
+
+### 2. web-portal (Port 8081)
+**목적**: 사용자 관리 포탈
+
+**기능**:
+- 사용자 목록 관리
+- Astro 기반 정적 생성
+- Tailwind CSS 스타일링
+- iframe 호환 가능
+
+**시작하기**:
+```bash
+pnpm dev:web-portal
+# 또는 http://localhost:8081 에서 확인
+```
+
+### 3. web-integration-astro (Port 8082)
+**목적**: 상품 및 판매 관리
+
+**기능**:
+- 상품 인벤토리 관리
+- 판매 트렌드 분석
+- Astro 기반 고성능 렌더링
+- 모의 API 제공
+
+**시작하기**:
+```bash
+pnpm dev:web-integration
+# 또는 http://localhost:8082 에서 확인
+```
+
+### 4. 모든 서비스 동시 실행
+```bash
+pnpm dev:all
+# web-main, web-portal, web-integration-astro가 동시에 실행됨
+```
+
+## 테스트 및 E2E
+
+### Web E2E Template ([`packages/web-e2e-template`](packages/web-e2e-template))
+
+**목적**: 마이크로서비스 통합 테스트
 
 **포함 기능**:
-- Vitest 브라우저 모드 - 빠른 DOM 단위 테스트
 - Playwright E2E - 실제 사용자 시나리오 테스트
-- 시각적 회귀 테스트 - 스크린샷 비교를 통한 UI 변경 감지
+- 시각적 회귀 테스트 - 스크린샷 비교
 - 크로스 브라우저 테스트 (Chromium, Firefox, WebKit)
-- 모바일 브라우저 테스트
-
-**사용 사례**:
-- 웹 애플리케이션의 전체 사용자 플로우 검증
-- UI 컴포넌트 시각적 일관성 검증
-- 반응형 디자인 테스트
-- 다크 모드 등 테마 변경 검증
-- 접근성 기능 테스트
+- 서비스 간 상호작용 테스트
 
 **시작하기**:
 ```bash
@@ -96,25 +156,29 @@ pnpm run playwright:install
 pnpm test
 ```
 
-자세한 내용은 [Web E2E Template README](packages/web-e2e-template/README.md)를 참고하세요.
-
-### 2. 추가 템플릿 (계획 중)
-
-- **API Template**: Node.js API 서버를 위한 통합 테스트 템플릿
-- **CLI Template**: CLI 도구를 위한 테스트 템플릿
-- **Cross Platform Template**: 범용 유틸리티 라이브러리 템플릿
-
 ## 사용 가능한 스크립트
+
+### 개발 환경
+
+- `pnpm dev:all`: 모든 마이크로서비스 동시 실행 (concurrent)
+- `pnpm dev:web-main`: web-main 서비스만 실행
+- `pnpm dev:web-portal`: web-portal 서비스만 실행
+- `pnpm dev:web-integration`: web-integration-astro 서비스만 실행
+
+### 빌드 및 린트
 
 - `pnpm install`: 각 패키지에 필요한 의존성 설치
 - `pnpm build`: TypeScript 패키지를 JavaScript로 트랜스파일
 - `pnpm build:watch`: TypeScript 패키지를 JavaScript로 트랜스파일하고 변경 감지
-- `pnpm check:exports`: [`@arethetypeswrong/cli`](https://www.npmjs.com/package/@arethetypeswrong/cli)를 사용하여 `package.json`의 `exports` 필드 검증
 - `pnpm lint:ci`: `biome` 가이드라인 준수 여부 확인
 - `pnpm lint`: `biome` 가이드라인 준수 여부 확인 및 자동 수정
+
+### 테스트
+
 - `pnpm test:unit`: 단위 테스트 실행
 - `pnpm test:integration`: 통합 테스트 실행
 - `pnpm test`: 모든 테스트 실행
+- `pnpm test:coverage`: 테스트 커버리지 측정
 
 ## 테스트 구조
 
@@ -128,97 +192,150 @@ pnpm test
 
 ## FAQ
 
-### 1. 워크스페이스 간 패키지 사용 방법
+### 1. 개발 환경에서 모든 서비스를 어떻게 실행하나요?
 
-다른 패키지에서 로컬 패키지를 사용하려면:
+```bash
+pnpm dev:all
+```
 
-#### 1단계: 의존성 추가
+이 명령어는 `concurrently`를 사용하여 web-main(8080), web-portal(8081), web-integration-astro(8082)를 동시에 실행합니다.
 
-사용하려는 패키지의 `package.json`에 의존성을 추가합니다:
+각 서비스는 독립적으로 실행되므로 한 서비스가 실패해도 다른 서비스는 계속 실행됩니다.
 
+### 2. 새로운 마이크로서비스를 추가하려면?
+
+#### 단계 1: 서비스 생성
+```bash
+# Next.js 서비스 생성
+pnpm create next-app@latest packages/web-new-service --typescript
+
+# 또는 Astro 서비스 생성
+pnpm create astro@latest packages/web-new-service
+```
+
+#### 단계 2: 포트 설정 (808X 규칙)
+- **8083**: 첫 번째 새 서비스
+- **8084**: 두 번째 새 서비스
+- **808X**: 순차적으로 할당
+
+#### 단계 3: pnpm scripts 추가
+`package.json`에 다음을 추가합니다:
 ```json
 {
-  "dependencies": {
-    "@sample/common-utils": "workspace:*"
+  "scripts": {
+    "dev:new-service": "pnpm --filter web-new-service dev --port 8083"
   }
 }
 ```
 
-`workspace:*`는 워크스페이스 내 최신 버전을 항상 사용한다는 의미입니다.
-
-#### 2단계: 소스 패키지 빌드
-
-사용하려는 패키지를 먼저 빌드해야 합니다:
-
-```bash
-pnpm --filter @sample/common-utils build
+#### 단계 4: dev:all 스크립트 업데이트
+```json
+{
+  "scripts": {
+    "dev:all": "concurrently \"pnpm dev:web-main\" \"pnpm dev:web-portal\" \"pnpm dev:web-integration\" \"pnpm dev:new-service\" --names \"web-main,web-portal,web-integration,web-new\" --kill-others-on-exit"
+  }
+}
 ```
 
-#### 3단계: 패키지 import 및 사용
-
-이제 TypeScript/JavaScript 파일에서 사용할 수 있습니다:
-
+#### 단계 5: iframe 통합 (선택사항)
+web-main에서 새 서비스를 iframe으로 추가합니다:
 ```typescript
-import { sum } from '@sample/common-utils'
-
-const result = sum([1, 2, 3]) // 6
+const services = [
+  // ... 기존 서비스
+  {
+    id: 'new-service',
+    name: 'New Service',
+    url: 'http://localhost:8083',
+    // ...
+  }
+]
 ```
 
-#### 주의사항
+### 3. 운영 환경에서는 어떻게 배포하나요?
 
-- 로컬 패키지를 사용하기 전 반드시 빌드해야 합니다
-- 소스 패키지가 변경되면 다시 빌드가 필요합니다
-- `@sample/source` 조건을 사용하면 빌드 없이 소스를 직접 참조할 수 있습니다 (개발 모드)
+Nginx reverse proxy를 사용하여 모든 서비스를 포트 80으로 통합합니다:
 
-#### 전체 예제
+```nginx
+upstream web_main {
+  server web-main:8080;
+}
 
-[`packages/example`](packages/example) 패키지가 [`packages/common-utils`](packages/common-utils)를 사용하는 실제 예제입니다:
+upstream web_portal {
+  server web-portal:8081;
+}
 
-```bash
-# common-utils 빌드
-pnpm --filter @sample/common-utils build
+upstream web_integration {
+  server web-integration-astro:8082;
+}
 
-# example 실행
-pnpm exec tsx packages/example/src/index.ts
+server {
+  listen 80;
+
+  location /web-main/ {
+    proxy_pass http://web_main/;
+  }
+
+  location /web-portal/ {
+    proxy_pass http://web_portal/;
+  }
+
+  location /web-integration/ {
+    proxy_pass http://web_integration/;
+  }
+}
 ```
 
-### 2. 새로운 패키지를 workspace에 추가하려면?
+자세한 내용은 [`ARCHITECTURE.md`](./ARCHITECTURE.md)를 참고하세요.
 
-1. [`packages/`](packages/) 폴더에 `$packageName` 생성
-2. `tsconfig.json` 파일 생성 (루트의 [`tsconfig.base.node.json`](./tsconfig.base.node.json) 참조)
-3. `package.json` 파일 생성 ([`common-utils`](packages/common-utils) 참고)
-4. 패키지의 환경(Node.js, Browser, Cross Platform)을 명확히 정의
-5. Zod 스키마를 사용하여 타입 정의
+### 4. 서비스 간에 데이터를 어떻게 공유하나요?
 
-### 3. 모든 패키지에서 사용할 의존성을 추가하려면?
-
-```bash
-pnpm add -w $dependencyName
-```
-
-### 4. Git 서브모듈로 패키지를 관리하려면?
-
-```bash
-# 기존 패키지를 서브모듈로 변환
-git submodule add <repository-url> packages/$packageName
-
-# 서브모듈 업데이트
-git submodule update --remote packages/$packageName
-```
-
-### 5. Zod를 사용한 타입 시스템 구성은?
-
-각 패키지에서 Zod 스키마를 정의하고 `z.infer`를 통해 TypeScript 타입을 추론합니다:
-
+#### shared-types 패키지 사용
 ```typescript
+// packages/shared-types/src/index.ts
 import { z } from 'zod';
 
-export const ConfigSchema = z.object({
-  apiUrl: z.string().url(),
-  timeout: z.number().positive(),
+export const ProductSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  price: z.number(),
 });
 
-export type Config = z.infer<typeof ConfigSchema>;
+export type Product = z.infer<typeof ProductSchema>;
+```
+
+다른 서비스에서 사용:
+```json
+{
+  "dependencies": {
+    "@sample/shared-types": "workspace:*"
+  }
+}
+```
+
+### 5. iframe 보안은 어떻게 설정하나요?
+
+iframe sandbox 속성으로 보안을 관리합니다:
+
+```tsx
+<iframe
+  src={serviceUrl}
+  sandbox="allow-same-origin allow-scripts allow-popups allow-forms"
+  title={serviceName}
+/>
+```
+
+- `allow-same-origin`: 같은 출처 요청 허용
+- `allow-scripts`: 스크립트 실행 허용
+- `allow-popups`: 팝업 허용
+- `allow-forms`: 폼 제출 허용
+
+### 6. 포트가 충돌하면 어떻게 하나요?
+
+`pnpm dev:web-main --port 3000` 형식으로 포트를 변경할 수 있습니다.
+
+또는 `.env` 파일에서 포트를 설정하세요:
+```bash
+PORT=3000
 ```
 
 ## 📝 라이선스

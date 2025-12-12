@@ -72,7 +72,7 @@ export async function compareMonochromeImages(
   monochromeB: MonochromeImage,
   threshold = 0,
   onlyShowDifferences = false,
-  colorThreshold = 30,
+  _colorThreshold = 30,
 ): Promise<VisualDiffResult> {
   const { grayscaleBuffer: gray1, color: color1, width: width1, height: height1 } = monochromeA
   const { grayscaleBuffer: gray2, color: color2, width: width2, height: height2 } = monochromeB
