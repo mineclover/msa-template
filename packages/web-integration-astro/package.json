@@ -10,9 +10,9 @@
   },
   "dependencies": {
     "@sample/shared-types": "workspace:*",
-    "astro": "^4.0.0"
+    "astro": "^5.16.5"
   },
   "devDependencies": {
-    "astro": "^4.0.0"
+    "astro": "^5.16.5"
   }
 }
