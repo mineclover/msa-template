@@ -180,6 +180,57 @@ pnpm test
 - `pnpm test`: 모든 테스트 실행
 - `pnpm test:coverage`: 테스트 커버리지 측정
 
+## 사용 가능한 스크립트
+
+### 개발 서버 시작
+
+```bash
+# 모든 마이크로서비스를 동시에 시작 (포트 8080, 8081, 8082)
+pnpm dev
+
+# 또는 concurrently 명령 사용
+pnpm dev:all
+```
+
+**개별 서비스 시작**:
+```bash
+# web-main (포트 8080)
+pnpm dev:main
+
+# web-portal (포트 8081)
+pnpm dev:portal
+
+# web-integration-astro (포트 8082)
+pnpm dev:astro
+```
+
+### 개발 서버 종료
+
+**모든 서비스 종료**:
+- **Windows**: `Ctrl + C` (PowerShell/CMD에서)
+- **macOS/Linux**: `Ctrl + C`
+
+`concurrently`는 모든 자식 프로세스를 자동으로 종료합니다.
+
+**개별 서비스만 종료**:
+- 터미널에서 `Ctrl + C`를 누르면 해당 서비스만 중지됩니다
+
+### 빌드 및 테스트
+
+```bash
+# 전체 빌드
+pnpm build
+
+# 린트 및 포맷팅
+pnpm lint              # 자동 수정과 함께 실행
+pnpm lint:ci          # CI 검사만 (수정 없음)
+
+# 테스트
+pnpm test             # 모든 테스트 실행
+pnpm test:unit        # 단위 테스트만
+pnpm test:integration # 통합 테스트만
+```
+
 ## 테스트 구조
 
 테스트는 다음과 같은 컨벤션을 따릅니다:

@@ -13,6 +13,10 @@
     "pnpm": ">=8"
   },
   "scripts": {
+    "dev": "concurrently \"pnpm --filter web-main dev\" \"pnpm --filter web-portal dev\" \"pnpm --filter web-integration-astro dev\"",
+    "dev:main": "pnpm --filter web-main dev",
+    "dev:portal": "pnpm --filter web-portal dev",
+    "dev:astro": "pnpm --filter web-integration-astro dev",
     "build": "turbo run build",
     "build:watch": "turbo run build:watch",
     "check:exports": "turbo run check:exports",
@@ -35,6 +39,7 @@
     "@playwright/test": "^1.56.1",
     "@types/node": "^24.10.0",
     "@vitest/coverage-v8": "^4.0.6",
+    "concurrently": "^8.2.2",
     "husky": "^9.1.7",
     "is-ci": "^4.1.0",
     "lint-staged": "^16.2.6",
