@@ -1,0 +1,49 @@
+{
+  "name": "@sample/shared-types",
+  "version": "1.0.0",
+  "description": "Shared types and standards for microservices communication",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./identifiers": {
+      "types": "./dist/identifiers.d.ts",
+      "import": "./dist/identifiers.js"
+    },
+    "./api-contract": {
+      "types": "./dist/api-contract.d.ts",
+      "import": "./dist/api-contract.js"
+    },
+    "./request-context": {
+      "types": "./dist/request-context.d.ts",
+      "import": "./dist/request-context.js"
+    },
+    "./error-codes": {
+      "types": "./dist/error-codes.d.ts",
+      "import": "./dist/error-codes.js"
+    },
+    "./circuit-breaker": {
+      "types": "./dist/circuit-breaker.d.ts",
+      "import": "./dist/circuit-breaker.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "build:watch": "tsup --watch",
+    "check:exports": "attw --pack ."
+  },
+  "dependencies": {
+    "zod": "^3.22.4"
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.2",
+    "tsup": "^8.5.0",
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.6"
+  }
+}
