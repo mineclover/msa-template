@@ -1,0 +1,18 @@
+{
+  "extends": "./tsconfig.options.json",
+  "files": [],
+  "references": [
+    {
+      "path": "packages/common-utils"
+    },
+    {
+      "path": "packages/example"
+    },
+    {
+      "path": "packages/visual-diff"
+    },
+    {
+      "path": "packages/web-e2e-template"
+    }
+  ]
+}
